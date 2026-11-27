@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Check, ChevronDown, LoaderCircle } from 'lucide-react'
+import { Check, LoaderCircle } from 'lucide-react'
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { consentText } from '../config'
-import { maskPhone, regimes, submitLead, validateLead, type LeadErrors, type LeadInput } from '../lib/lead'
+import { maskCnpj, maskPhone, submitLead, validateLead, type LeadErrors, type LeadInput } from '../lib/lead'
 import { Button } from './Button'
 
-const empty: LeadInput = { nome: '', empresa: '', regime: '', email: '', whatsapp: '', consentimento: false }
+const empty: LeadInput = { nome: '', empresa: '', cnpj: '', email: '', whatsapp: '', consentimento: false }
 const ERR = 'text-[#a8442f]'
 
 function Field({ label, error, children, id }: { label: string; error?: string; children: ReactNode; id: string }) {
@@ -34,13 +34,15 @@ export function LeadForm({ id = 'formulario' }: { id?: string }) {
   const [errors, setErrors] = useState<LeadErrors>({})
   const [status, setStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
 
-  const set = (key: keyof LeadInput) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const set = (key: keyof LeadInput) => (e: ChangeEvent<HTMLInputElement>) => {
     const value =
       key === 'consentimento'
         ? (e.target as HTMLInputElement).checked
         : key === 'whatsapp'
           ? maskPhone(e.target.value)
-          : e.target.value
+          : key === 'cnpj'
+            ? maskCnpj(e.target.value)
+            : e.target.value
     setValues((v) => ({ ...v, [key]: value }))
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }))
   }
@@ -99,27 +101,19 @@ export function LeadForm({ id = 'formulario' }: { id?: string }) {
             <Field label="Empresa" id={`${uid}-empresa`} error={errors.empresa}>
               <input id={`${uid}-empresa`} name="empresa" autoComplete="organization" value={values.empresa} onChange={set('empresa')} className={`${inputCls} ${border('empresa')}`} {...aria('empresa')} />
             </Field>
-            <Field label="Regime tributário" id={`${uid}-regime`} error={errors.regime}>
-              <div className="relative">
-                <select
-                  id={`${uid}-regime`}
-                  name="regime"
-                  value={values.regime}
-                  onChange={set('regime')}
-                  className={`${inputCls} ${border('regime')} cursor-pointer appearance-none pr-11 ${values.regime ? '' : 'text-graphite/45'}`}
-                  {...aria('regime')}
-                >
-                  <option value="" disabled>
-                    Selecione
-                  </option>
-                  {regimes.map((r) => (
-                    <option key={r} value={r} className="text-graphite">
-                      {r}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-graphite/50" />
-              </div>
+            <Field label="CNPJ" id={`${uid}-cnpj`} error={errors.cnpj}>
+              <input
+                id={`${uid}-cnpj`}
+                name="cnpj"
+                inputMode="text"
+                autoCapitalize="characters"
+                autoComplete="off"
+                placeholder="00.000.000/0000-00"
+                value={values.cnpj}
+                onChange={set('cnpj')}
+                className={`${inputCls} ${border('cnpj')}`}
+                {...aria('cnpj')}
+              />
             </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="E-mail" id={`${uid}-email`} error={errors.email}>

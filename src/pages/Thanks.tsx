@@ -12,21 +12,17 @@ import { whatsappLink } from '../lib/whatsapp'
 export default function ThanksPage() {
   const lead = useMemo(readStoredLead, [])
   const firstName = lead?.nome?.split(' ')[0]
-  const regime = lead?.regime
-
-  const intro = lead ? `Meu nome é ${lead.nome}, da empresa ${lead.empresa} (${lead.regime}). ` : ''
+  const intro = lead ? `Meu nome é ${lead.nome}, da empresa ${lead.empresa}${lead.cnpj ? ` (CNPJ ${lead.cnpj})` : ''}. ` : ''
   const specialistMsg = `Olá! ${intro}Baixei o guia da reforma tributária e quero conversar com um especialista sobre a Modulação de Cenários para a Reforma Tributária.`
   const diagnosisMsg = `Olá! ${intro}Quero solicitar o Diagnóstico Preliminar Gratuito de PIS e Cofins para empresas do Lucro Real.`
 
   const regimeBlocks = [
     {
       title: 'Simples Nacional ou Lucro Presumido',
-      match: regime === 'Simples Nacional' || regime === 'Lucro Presumido',
       text: 'Se a sua empresa está no Simples Nacional ou no Lucro Presumido, a simulação responde se o regime atual continua sendo o melhor em 2027 e quanto custa cada opção.',
     },
     {
       title: 'Lucro Real',
-      match: regime === 'Lucro Real',
       text: 'Se a sua empresa está no Lucro Real, ela mostra o efeito combinado dos créditos por fornecedor, do novo preço, do fim dos benefícios de ICMS e do split payment sobre o resultado.',
     },
   ]
@@ -131,7 +127,6 @@ export default function ThanksPage() {
                     <Reveal delay={0.1 + i * 0.1} className="py-8">
                       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                         <h3 className="font-serif text-2xl font-semibold text-graphite">{b.title}</h3>
-                        {b.match && <span className="text-[0.68rem] font-semibold tracking-[0.16em] text-gold-ink uppercase">O seu regime</span>}
                       </div>
                       <p className="mt-3 leading-relaxed text-graphite/75">{b.text}</p>
                     </Reveal>
@@ -155,7 +150,7 @@ export default function ThanksPage() {
           <div className="container-lp grid items-center gap-12 pt-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16 lg:pt-24">
             <div className="pb-20 lg:pb-24">
               <Reveal>
-                <p className="kicker">Bônus{regime === 'Lucro Real' ? ' · a sua empresa se enquadra' : ''}</p>
+                <p className="kicker">Bônus</p>
                 <MaskText text="Bônus para empresas do *Lucro Real*" className="heading mt-6 text-4xl sm:text-[2.75rem]" />
                 <p className="mt-6 leading-relaxed text-white/75 sm:text-lg">
                   Atravessar a transição exige caixa. Por isso, a Valore oferece às empresas do Lucro Real um

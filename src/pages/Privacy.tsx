@@ -69,7 +69,7 @@ export default function PrivacyPage() {
               <ul>
                 <li>nome;</li>
                 <li>nome da empresa;</li>
-                <li>regime tributário da empresa (Simples Nacional, Lucro Presumido ou Lucro Real);</li>
+                <li>CNPJ da empresa;</li>
                 <li>e-mail;</li>
                 <li>número de WhatsApp.</li>
               </ul>
@@ -95,8 +95,8 @@ export default function PrivacyPage() {
                   especialista ou o diagnóstico gratuito.
                 </li>
                 <li>
-                  <strong>Personalizar a abordagem</strong> de acordo com o regime tributário informado, para que o
-                  conteúdo seja relevante para a sua empresa.
+                  <strong>Identificar a empresa</strong> pelo CNPJ informado, para que a análise e o contato sejam
+                  relevantes para a sua operação.
                 </li>
               </ul>
             </Section>

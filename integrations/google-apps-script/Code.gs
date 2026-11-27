@@ -20,22 +20,19 @@ const CONFIG = {
   SENDER_EMAIL: 'katrin@valoretribut.com',
   /** Para onde vão as respostas do lead (vazio = o próprio remetente). */
   REPLY_TO: 'katrin@valoretribut.com',
-  /**
-   * Endereço do site na Vercel + /guia-reforma-tributaria-valore.pdf
-   * O PDF é baixado daqui e vai anexado ao e-mail.
-   */
-  GUIDE_URL: 'COLE_AQUI_O_LINK_DO_SITE/guia-reforma-tributaria-valore.pdf',
-  /** Opcional: ID de uma cópia do PDF no Google Drive. Se preenchido, é usada no lugar do link acima. */
-  GUIDE_FILE_ID: '',
+  /** Link do PDF do guia, usado no botão "Baixar o guia" do e-mail. */
+  GUIDE_URL: 'https://drive.google.com/file/d/1Ef4XK7Nqndj2lMHAUSRxe_S-kzqt6DBE/view?usp=sharing',
+  /** ID do mesmo PDF no Google Drive; o arquivo vai anexado ao e-mail. */
+  GUIDE_FILE_ID: '1Ef4XK7Nqndj2lMHAUSRxe_S-kzqt6DBE',
   /** Quem recebe o aviso de novo lead (separe vários por vírgula). Deixe vazio para não avisar. */
-  NOTIFY_TO: '',
+  NOTIFY_TO: 'katrin@valoretribut.com',
   /** WhatsApp da Valore exibido no e-mail (somente dígitos). */
   WHATSAPP: '5544998441083',
   SENDER_NAME: 'Valore Soluções Tributárias',
 }
 
 const HEADERS = [
-  'Data', 'Nome', 'Empresa', 'Regime tributário', 'E-mail', 'WhatsApp',
+  'Data', 'Nome', 'Empresa', 'CNPJ', 'E-mail', 'WhatsApp',
   'Consentimento', 'Texto do consentimento', 'Página', 'Referência',
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid',
   'E-mail enviado',
@@ -46,6 +43,8 @@ function doPost(e) {
   lock.tryLock(10000)
   try {
     const data = JSON.parse(e.postData.contents)
+    // O site envia o CNPJ; versões antigas do formulário mandavam "regime".
+    data.cnpj = data.cnpj || data.regime || ''
     const sheet = getSheet_()
     let emailStatus = 'não'
 
@@ -59,7 +58,7 @@ function doPost(e) {
     // Evita que textos iniciados por = + - @ virem fórmulas na planilha
     const cell = (v) => (typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v == null ? '' : v)
     sheet.appendRow([
-      new Date(), data.nome, data.empresa, data.regime, data.email, data.whatsapp,
+      new Date(), data.nome, data.empresa, data.cnpj, data.email, data.whatsapp,
       data.consentimento, data.consentimento_texto, data.pagina, data.referencia,
       data.utm_source, data.utm_medium, data.utm_campaign, data.utm_term, data.utm_content, data.gclid, data.fbclid,
       emailStatus,
@@ -153,14 +152,59 @@ function sendMail_(to, subject, options) {
 }
 
 function notifyTeam_(d) {
-  sendMail_(CONFIG.NOTIFY_TO, 'Novo lead: ' + d.nome + ' — ' + d.empresa + ' (' + d.regime + ')', {
-    subject: 'Novo lead: ' + d.nome + ' — ' + d.empresa + ' (' + d.regime + ')',
-    htmlBody:
-      '<p><strong>Nome:</strong> ' + esc_(d.nome) + '<br><strong>Empresa:</strong> ' + esc_(d.empresa) +
-      '<br><strong>Regime:</strong> ' + esc_(d.regime) + '<br><strong>E-mail:</strong> ' + esc_(d.email) +
-      '<br><strong>WhatsApp:</strong> <a href="https://wa.me/' + String(d.whatsapp).replace(/\D/g, '') + '">' + esc_(d.whatsapp) + '</a>' +
-      '<br><strong>Origem:</strong> ' + esc_(d.utm_source || 'direto') + ' / ' + esc_(d.utm_campaign || '-') + '</p>',
-    name: 'Landing page Valore',
+  const nome = String(d.nome || '')
+  const primeiroNome = nome.split(' ')[0]
+  const fone = String(d.whatsapp || '').replace(/\D/g, '')
+  const quando = Utilities.formatDate(new Date(), 'America/Sao_Paulo', "dd/MM/yyyy 'às' HH:mm")
+
+  const msgWhats = 'Olá, ' + primeiroNome + '! Aqui é a Katrin, da Valore Soluções Tributárias. ' +
+    'Vi que você baixou o nosso guia da reforma tributária. Posso te ajudar a entender o impacto na sua empresa?'
+  const linkWhats = 'https://wa.me/' + fone + '?text=' + encodeURIComponent(msgWhats)
+  const linkEmail = 'mailto:' + encodeURIComponent(d.email || '') +
+    '?subject=' + encodeURIComponent('Guia da reforma tributária — Valore')
+
+  const origem = d.utm_source ? d.utm_source + (d.utm_campaign ? ' / ' + d.utm_campaign : '') : 'Acesso direto'
+
+  const linha = function (rotulo, valor) {
+    return '<tr>' +
+      '<td style="padding:12px 0;border-bottom:1px solid #ece8e0;color:#8a877f;font-size:12px;letter-spacing:1px;text-transform:uppercase;width:130px;vertical-align:top">' + rotulo + '</td>' +
+      '<td style="padding:12px 0;border-bottom:1px solid #ece8e0;color:#2c2b29;font-size:15px">' + valor + '</td>' +
+      '</tr>'
+  }
+
+  const html =
+    '<div style="background:#f3f1ec;padding:32px 12px;font-family:Arial,Helvetica,sans-serif">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:10px;overflow:hidden;border:1px solid #e4e0d6">' +
+    '<tr><td style="background:#2c2b29;padding:26px 32px">' +
+    '<p style="margin:0;color:#c5a155;font-size:11px;letter-spacing:3px;text-transform:uppercase">Valore · Landing page</p>' +
+    '<p style="margin:8px 0 0;color:#ffffff;font-size:24px;font-family:Georgia,serif">Novo lead</p>' +
+    '<p style="margin:6px 0 0;color:#a8a59e;font-size:13px">' + quando + '</p>' +
+    '</td></tr>' +
+    '<tr><td style="padding:28px 32px 8px">' +
+    '<p style="margin:0;color:#2c2b29;font-size:22px;font-family:Georgia,serif">' + esc_(nome) + '</p>' +
+    '<p style="margin:4px 0 0;color:#6a696d;font-size:15px">' + esc_(d.empresa) + '</p>' +
+    '<p style="margin:14px 0 0"><span style="display:inline-block;background:#c5a155;color:#2c2b29;font-size:13px;font-weight:bold;letter-spacing:1px;padding:6px 12px;border-radius:3px">CNPJ ' + esc_(d.cnpj) + '</span></p>' +
+    '</td></tr>' +
+    '<tr><td style="padding:8px 32px 4px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
+    linha('E-mail', '<a href="mailto:' + esc_(d.email) + '" style="color:#8e7743;text-decoration:none">' + esc_(d.email) + '</a>') +
+    linha('WhatsApp', esc_(d.whatsapp)) +
+    linha('CNPJ', esc_(d.cnpj)) +
+    linha('Origem', esc_(origem)) +
+    '</table>' +
+    '</td></tr>' +
+    '<tr><td style="padding:24px 32px 32px">' +
+    '<a href="' + linkWhats + '" style="display:inline-block;background:#25d366;color:#ffffff;text-decoration:none;font-size:13px;font-weight:bold;padding:13px 22px;border-radius:4px;margin:0 8px 8px 0">Chamar no WhatsApp</a>' +
+    '<a href="' + linkEmail + '" style="display:inline-block;background:#2c2b29;color:#c5a155;text-decoration:none;font-size:13px;font-weight:bold;padding:13px 22px;border-radius:4px;margin:0 0 8px 0">Responder por e-mail</a>' +
+    '</td></tr>' +
+    '<tr><td style="background:#f8f6f2;padding:16px 32px;border-top:1px solid #ece8e0">' +
+    '<p style="margin:0;color:#8a877f;font-size:12px">O guia em PDF já foi enviado automaticamente para o lead. Todos os leads ficam salvos na planilha.</p>' +
+    '</td></tr>' +
+    '</table></div>'
+
+  sendMail_(CONFIG.NOTIFY_TO, 'Novo lead: ' + nome + ' — ' + d.empresa + ' (CNPJ ' + d.cnpj + ')', {
+    htmlBody: html,
+    name: 'Site Valore',
   })
 }
 
@@ -168,10 +212,12 @@ function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON)
 }
 
-/** Rode uma vez pelo editor para autorizar o envio de e-mails e testar a gravação. */
+/** Rode uma vez pelo editor para autorizar e testar. */
 function teste() {
-  doPost({ postData: { contents: JSON.stringify({
-    nome: 'Teste Valore', empresa: 'Empresa Teste', regime: 'Lucro Real', email: Session.getActiveUser().getEmail(),
+  const resposta = doPost({ postData: { contents: JSON.stringify({
+    nome: 'Teste Valore', empresa: 'Empresa Teste', cnpj: '11.222.333/0001-81', email: Session.getActiveUser().getEmail(),
     whatsapp: '+5544999999999', consentimento: 'Sim', consentimento_texto: 'teste', pagina: 'teste', referencia: '',
   }) } })
+  Logger.log('Conta que está rodando: ' + Session.getEffectiveUser().getEmail())
+  Logger.log('Resultado: ' + resposta.getContent())
 }
